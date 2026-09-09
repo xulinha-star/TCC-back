@@ -21,4 +21,44 @@ router.post("/alertas", alertasController.cadastrarAlertas);
 router.patch("/alertas/:id_alerta", alertasController.editarAlertas);
 router.delete("/alertas/:id_alerta", alertasController.deletarAlertas);
 
+const DispensadoresController = require("../controllers/DISPENSADORES.js");
+
+router.get("/dispensadores", DispensadoresController.listarDispensadores);
+router.post("/dispensadores", DispensadoresController.cadastrarDispensadores);
+router.patch(
+  "/dispensadores/:id_dispensador",
+  DispensadoresController.editarDispensadores,
+);
+router.delete(
+  "/dispensadores/:id_dispensador",
+  DispensadoresController.deletarDispensadores,
+);
+
+const IdososController = require("../controllers/IDOSOS.js");
+
+router.get("/idosos", IdososController.listarIdosos);
+router.post("/idosos", IdososController.cadastrarIdosos);
+router.patch("/idosos/:id_idoso", IdososController.editarIdosos);
+router.delete("/idosos/:id_idoso", IdososController.deletarIdosos);
+
+const MedicamentosController = require("../controllers/MEDICAMENTOS.js");
+
+router.get("/medicamentos", MedicamentosController.listarMedicamentos);
+router.post("/medicamentos", MedicamentosController.cadastrarMedicamentos);
+router.patch(
+  "/medicamentos/:id_medicamento",
+  MedicamentosController.editarMedicamentos,
+);
+router.delete(
+  "/medicamentos/:id_medicamento",
+  MedicamentosController.deletarMedicamentos,
+);
+
+const UsuarioController = require("../controllers/USUARIOS.js");
+
+router.get("/usuarios", UsuarioController.listarUsuarios);
+router.post("/usuarios", UsuarioController.cadastrarUsuarios);
+router.patch("/usuarios/:id_usuario", UsuarioController.editarUsuarios);
+router.delete("/usuarios/:id_usuario", UsuarioController.deletarUsuarios);
+
 module.exports = router;

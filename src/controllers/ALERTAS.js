@@ -1,7 +1,7 @@
 const db = require("../database/connection");
 
 module.exports = {
-  async listarALERTA(req, res) {
+  async listarAlertas(req, res) {
     try {
       const sql = "SELECT * FROM alertas";
       const alertas = await db.query(sql);
@@ -20,7 +20,7 @@ module.exports = {
       });
     }
   },
-  async cadastrarALERTA(req, res) {
+  async cadastrarAlertas(req, res) {
     try {
       const {
         id_alerta,
