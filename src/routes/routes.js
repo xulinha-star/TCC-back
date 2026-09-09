@@ -14,9 +14,9 @@ router.delete(
   agendamentosController.deletarAgendamentos,
 );
 
-const agendamentosController = require("../controllers/ALERTAS.js");
+const alertasController = require("../controllers/ALERTAS.js");
 
-router.get("/alertas", alertasController.listarALlertas);
+router.get("/alertas", alertasController.listarAlertas);
 router.post("/alertas", alertasController.cadastrarAlertas);
 router.patch("/alertas/:id_alerta", alertasController.editarAlertas);
 router.delete("/alertas/:id_alerta", alertasController.deletarAlertas);
