@@ -24,17 +24,16 @@ module.exports = {
     try {
       const { usu_nome, usu_email, usu_senha, usu_telefon } = req.body;
 
-      const slq = `INSERT INTO idosos
+      const sql = `INSERT INTO usuarios
           (usu_nome, usu_email, usu_senha, usu_telefone  )
 VALUES
-(?, ?, ?, ?, ?, ?, ?, ?);`;
+(?, ?, ?, ?);`;
 
-      const values = [id_usuario, usu_nome, usu_email, usu_senha, usu_telefon];
+      const values = [usu_nome, usu_email, usu_senha, usu_telefon];
 
-      const result = await db.query(slq, values);
+      const result = await db.query(sql, values);
 
       dados = {
-        id_usuario,
         usu_nome,
         usu_email,
         usu_senha,
@@ -44,12 +43,12 @@ VALUES
       return res.status(200).json({
         sucesso: true,
         mensagem: "Cadastro de usuários",
-        dados: dados,
+        dados,
       });
     } catch (error) {
       return res.status(500).json({
         sucesso: false,
-        mensagem: "Erro ao buscar usuários",
+        mensagem: "Erro ao cadastrar usuários",
         dados: error.message,
       });
     }
@@ -76,7 +75,7 @@ VALUES
 
       return res.status(200).json({
         sucesso: true,
-        mensagem: "Usuário ${id_usuario} atualizado com sucesso!",
+        mensagem: `Usuário ${id_usuario} atualizado com sucesso!`,
         dados: { usu_nome, usu_email, usu_senha, usu_telefone },
       });
     } catch (error) {

@@ -8,14 +8,6 @@ VALUES
 ('Ana Oliveira', 'ana@email.com', 'senha789', '(14) 97777-3333'),
 ('Carlos Santos', 'carlos@email.com', 'senha321', '(14) 96666-4444');
 
-INSERT INTO usuarios
-(usu_nome, usu_email, usu_senha, usu_telefone)
-VALUES
-('Maria Silva', 'maria@email.com', usu_senha (255), '(14) 99999-1111'),
-('João Souza', 'joao@email.com', 'senha456', '(14) 98888-2222'),
-('Ana Oliveira', 'ana@email.com', 'senha789', '(14) 97777-3333'),
-('Carlos Santos', 'carlos@email.com', 'senha321', '(14) 96666-4444');
-
 
 INSERT INTO idosos
 (ido_nome, ido_idade, ido_peso, ido_altura, ido_doenca, id_usuario)
