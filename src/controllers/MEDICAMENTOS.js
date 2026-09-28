@@ -22,33 +22,19 @@ module.exports = {
   },
   async cadastrarMedicamentos(req, res) {
     try {
-      const {
-        id_medic,
-        med_nome,
-        med_dosagem,
-        med_qtdisp,
-        med_horario,
-        id_idoso,
-      } = req.body;
+      const { med_nome, med_dosagem, med_qtdisp, med_horario, id_idoso } =
+        req.body;
 
-      const slq = `INSERT INTO idosos
-          (med_nome, med_dosagem, med_qtdisp, med_horario,  WHERE ' id_idoso = ?;'; )
+      const slq = `INSERT INTO medicamentos
+          (med_nome, med_dosagem, med_qtdisp, med_horario, id_idoso  )
 VALUES
-(?, ?, ?, ?, ?, ?, ?, ?);`;
+(?, ?, ?, ?, ?);`;
 
-      const values = [
-        id_medic,
-        med_nome,
-        med_dosagem,
-        med_qtdisp,
-        med_horario,
-        id_idoso,
-      ];
+      const values = [med_nome, med_dosagem, med_qtdisp, med_horario, id_idoso];
 
       const result = await db.query(slq, values);
 
       dados = {
-        id_medic,
         med_nome,
         med_dosagem,
         med_qtdisp,
