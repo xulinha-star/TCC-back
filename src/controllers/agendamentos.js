@@ -9,7 +9,7 @@ module.exports = {
       return res.status(200).json({
         sucesso: true,
         mensagem: "Lista de agendamentos",
-        dados: agendamnetos[0],
+        dados: agendamentos[0],
         ndados: agendamentos[0].length,
       });
     } catch (error) {

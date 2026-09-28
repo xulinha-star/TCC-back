@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 
-const agendamentosController = require("../controllers/AGENDAMNETOS.js");
+const agendamentosController = require("../controllers/agendamentos.js");
 
 router.get("/agendamentos", agendamentosController.listarAgendamentos);
 router.post("/agendamentos", agendamentosController.cadastrarAgendamentos);
@@ -14,14 +14,14 @@ router.delete(
   agendamentosController.deletarAgendamentos,
 );
 
-const alertasController = require("../controllers/ALERTAS.js");
+const alertasController = require("../controllers/alertas.js");
 
 router.get("/alertas", alertasController.listarAlertas);
 router.post("/alertas", alertasController.cadastrarAlertas);
 router.patch("/alertas/:id_alerta", alertasController.editarAlertas);
 router.delete("/alertas/:id_alerta", alertasController.deletarAlertas);
 
-const DispensadoresController = require("../controllers/DISPENSADORES.js");
+const DispensadoresController = require("../controllers/dispensadores.js");
 
 router.get("/dispensadores", DispensadoresController.listarDispensadores);
 router.post("/dispensadores", DispensadoresController.cadastrarDispensadores);
@@ -34,14 +34,14 @@ router.delete(
   DispensadoresController.deletarDispensadores,
 );
 
-const IdososController = require("../controllers/IDOSOS.js");
+const IdososController = require("../controllers/idosos.js");
 
 router.get("/idosos", IdososController.listarIdosos);
 router.post("/idosos", IdososController.cadastrarIdosos);
 router.patch("/idosos/:id_idoso", IdososController.editarIdosos);
 router.delete("/idosos/:id_idoso", IdososController.deletarIdosos);
 
-const MedicamentosController = require("../controllers/MEDICAMENTOS.js");
+const MedicamentosController = require("../controllers/medicamentos.js");
 
 router.get("/medicamentos", MedicamentosController.listarMedicamentos);
 router.post("/medicamentos", MedicamentosController.cadastrarMedicamentos);
@@ -54,7 +54,7 @@ router.delete(
   MedicamentosController.deletarMedicamentos,
 );
 
-const UsuarioController = require("../controllers/USUARIOS.js");
+const UsuarioController = require("../controllers/usuarios.js");
 
 router.get("/usuarios", UsuarioController.listarUsuarios);
 router.post("/usuarios", UsuarioController.cadastrarUsuarios);
