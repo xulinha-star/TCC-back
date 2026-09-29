@@ -20,10 +20,10 @@ module.exports = {
       });
     }
   },
+
   async cadastrarIdosos(req, res) {
     try {
       const {
-        id_idoso,
         ido_nome,
         ido_idade,
         ido_peso,
@@ -32,13 +32,11 @@ module.exports = {
         id_usuario,
       } = req.body;
 
-      const slq = `INSERT INTO idosos
-          (ido_nome, ido_idade, ido_peso, ido_altura, ido_doenca, id_usuario WHERE ' id_idoso = ?;'; )
-VALUES
-(?, ?, ?, ?, ?, ?, ?, ?);`;
+      const sql = `INSERT INTO idosos
+        (ido_nome, ido_idade, ido_peso, ido_altura, ido_doenca, id_usuario)
+        VALUES (?, ?, ?, ?, ?, ?);`;
 
       const values = [
-        id_idoso,
         ido_nome,
         ido_idade,
         ido_peso,
@@ -46,11 +44,10 @@ VALUES
         ido_doenca,
         id_usuario,
       ];
+      const [result] = await db.query(sql, values);
 
-      const result = await db.query(slq, values);
-
-      dados = {
-        id_idoso,
+      const dados = {
+        id_idoso: result.insertId,
         ido_nome,
         ido_idade,
         ido_peso,
@@ -62,24 +59,26 @@ VALUES
       return res.status(200).json({
         sucesso: true,
         mensagem: "Cadastro de idosos",
-        dados: dados,
+        dados,
       });
     } catch (error) {
       return res.status(500).json({
         sucesso: false,
-        mensagem: "Erro ao buscar idosos",
+        mensagem: "Erro ao cadastrar idosos",
         dados: error.message,
       });
     }
   },
+
   async editarIdosos(req, res) {
     try {
       const { ido_nome, ido_idade, ido_peso, ido_altura, ido_doenca } =
         req.body;
-
       const { id_idoso } = req.params;
 
-      const sql = `UPDATE idosos SET ido_nome = ?, ido_idade = ?, ido_peso = ?, ido_altura = ?, ido_doenca = ? WHERE id_idoso = ?`;
+      const sql = `UPDATE idosos
+        SET ido_nome = ?, ido_idade = ?, ido_peso = ?, ido_altura = ?, ido_doenca = ?
+        WHERE id_idoso = ?`;
 
       const values = [
         ido_nome,
@@ -89,10 +88,9 @@ VALUES
         ido_doenca,
         id_idoso,
       ];
+      const [result] = await db.query(sql, values);
 
-      const result = await db.query(sql, values);
-
-      if (result[0].affectedRows === 0) {
+      if (result.affectedRows === 0) {
         return res.status(404).json({
           sucesso: false,
           mensagem: "Idoso não encontrado",
@@ -102,27 +100,34 @@ VALUES
 
       return res.status(200).json({
         sucesso: true,
-        mensagem: "Idoso ${id_idoso} atualizado com sucesso!",
-        dados: { ido_nome, ido_idade, ido_peso, ido_altura, ido_doenca },
+        mensagem: `Idoso ${id_idoso} atualizado com sucesso!`,
+        dados: {
+          id_idoso,
+          ido_nome,
+          ido_idade,
+          ido_peso,
+          ido_altura,
+          ido_doenca,
+        },
       });
     } catch (error) {
       return res.status(500).json({
         sucesso: false,
-        mensagem: "Erro ao buscar idosos",
+        mensagem: "Erro ao atualizar idosos",
         dados: error.message,
       });
     }
   },
+
   async deletarIdosos(req, res) {
     const { id_idoso } = req.params;
 
     const sql = "DELETE FROM idosos WHERE id_idoso = ?";
-    const values = [id_idoso];
 
     try {
-      const result = await db.query(sql, values);
+      const [result] = await db.query(sql, [id_idoso]);
 
-      if (result[0].affectedRows === 0) {
+      if (result.affectedRows === 0) {
         return res.status(404).json({
           sucesso: false,
           mensagem: "Idoso não encontrado",
@@ -138,87 +143,7 @@ VALUES
     } catch (error) {
       return res.status(500).json({
         sucesso: false,
-        mensagem: "Erro ao buscar idosos",
-        dados: error.message,
-      });
-    }
-  },
-  async editarIdosos(req, res) {
-    try {
-      const { ido_nome, ido_idade, ido_peso, ido_altura, ido_doenca } =
-        req.body;
-
-      const { id_idoso } = req.params;
-
-      const sql = `UPDATE idosos SET ido_nome = ?, ido_idade = ?, ido_peso = ?, ido_altura = ?, ido_doenca = ? WHERE id_idoso = ?`;
-
-      const values = [
-        ido_nome,
-        ido_idade,
-        ido_peso,
-        ido_altura,
-        ido_doenca,
-        id_idoso,
-      ];
-
-      dados = {
-        ido_nome,
-        ido_idade,
-        ido_peso,
-        ido_altura,
-        ido_doenca,
-        id_idoso,
-      };
-
-      const result = await db.query(sql, values);
-
-      if (result[0].affectedRows === 0) {
-        return res.status(404).json({
-          sucesso: false,
-          mensagem: "Idoso não encontrado",
-          dados: null,
-        });
-      }
-
-      return res.status(200).json({
-        sucesso: true,
-        mensagem: "Idoso ${id_idoso} atualizado com sucesso!",
-        dados: dados,
-      });
-    } catch (error) {
-      return res.status(500).json({
-        sucesso: false,
-        mensagem: "Erro ao buscar idosos",
-        dados: error.message,
-      });
-    }
-  },
-  async deletarIdosos(req, res) {
-    const { id_idoso } = req.params;
-
-    const sql = "DELETE FROM idosos WHERE id_idoso = ?";
-    const values = [id_idoso];
-
-    try {
-      const result = await db.query(sql, values);
-
-      if (result[0].affectedRows === 0) {
-        return res.status(404).json({
-          sucesso: false,
-          mensagem: "Idoso não encontrado",
-          dados: null,
-        });
-      }
-
-      return res.status(200).json({
-        sucesso: true,
-        mensagem: "Idoso deletado com sucesso!",
-        dados: null,
-      });
-    } catch (error) {
-      return res.status(500).json({
-        sucesso: false,
-        mensagem: "Erro ao buscar idosos",
+        mensagem: "Erro ao deletar idosos",
         dados: error.message,
       });
     }
