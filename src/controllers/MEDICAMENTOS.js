@@ -20,124 +20,61 @@ module.exports = {
       });
     }
   },
+
   async cadastrarMedicamentos(req, res) {
     try {
       const { med_nome, med_dosagem, med_qtdisp, med_horario, id_idoso } =
         req.body;
 
-      const slq = `INSERT INTO medicamentos
-          (med_nome, med_dosagem, med_qtdisp, med_horario, id_idoso  )
-VALUES
-(?, ?, ?, ?, ?);`;
+      const sql = `INSERT INTO medicamentos
+        (med_nome, med_dosagem, med_qtdisp, med_horario, id_idoso)
+        VALUES (?, ?, ?, ?, ?);`;
 
       const values = [med_nome, med_dosagem, med_qtdisp, med_horario, id_idoso];
+      const [result] = await db.query(sql, values);
 
-      const result = await db.query(slq, values);
-
-      dados = {
+      const dados = {
+        id_medic: result.insertId,
         med_nome,
         med_dosagem,
         med_qtdisp,
         med_horario,
+        id_idoso,
       };
 
       return res.status(200).json({
         sucesso: true,
         mensagem: "Cadastro de medicamentos",
-        dados: dados,
+        dados,
       });
     } catch (error) {
       return res.status(500).json({
         sucesso: false,
-        mensagem: "Erro ao buscar medicamentos",
+        mensagem: "Erro ao cadastrar medicamentos",
         dados: error.message,
       });
     }
   },
+
   async editarMedicamentos(req, res) {
     try {
       const { med_nome, med_dosagem, med_qtdisp, med_horario } = req.body;
+      const { id_medicamento } = req.params;
 
-      const { id_medic } = req.params;
+      const sql = `UPDATE medicamentos
+        SET med_nome = ?, med_dosagem = ?, med_qtdisp = ?, med_horario = ?
+        WHERE id_medic = ?`;
 
-      const sql = `UPDATE medicamentos SET med_nome = ?, med_dosagem = ?, med_qtdisp = ?, med_horario = ? WHERE id_medic = ?`;
-
-      const values = [med_nome, med_dosagem, med_qtdisp, med_horario, id_medic];
-
-      const result = await db.query(sql, values);
-
-      if (result[0].affectedRows === 0) {
-        return res.status(404).json({
-          sucesso: false,
-          mensagem: "Medicamento não encontrado",
-          dados: null,
-        });
-      }
-
-      return res.status(200).json({
-        sucesso: true,
-        mensagem: "Medicamento ${id_medic} atualizado com sucesso!",
-        dados: { med_nome, med_dosagem, med_qtdisp, med_horario },
-      });
-    } catch (error) {
-      return res.status(500).json({
-        sucesso: false,
-        mensagem: "Erro ao buscar medicamentos",
-        dados: error.message,
-      });
-    }
-  },
-  async deletarMedicamentos(req, res) {
-    const { id_medic } = req.params;
-
-    const sql = "DELETE FROM medicamentos WHERE id_medic = ?";
-    const values = [id_medic];
-
-    try {
-      const result = await db.query(sql, values);
-
-      if (result[0].affectedRows === 0) {
-        return res.status(404).json({
-          sucesso: false,
-          mensagem: "Medicamento não encontrado",
-          dados: null,
-        });
-      }
-
-      return res.status(200).json({
-        sucesso: true,
-        mensagem: "Medicamento deletado com sucesso!",
-        dados: null,
-      });
-    } catch (error) {
-      return res.status(500).json({
-        sucesso: false,
-        mensagem: "Erro ao buscar medicamentos",
-        dados: error.message,
-      });
-    }
-  },
-  async editarMedicamentos(req, res) {
-    try {
-      const { med_nome, med_dosagem, med_qtdisp, med_horario } = req.body;
-
-      const { id_medic } = req.params;
-
-      const sql = `UPDATE medicamentos SET med_nome = ?, med_dosagem = ?, med_qtdisp = ?, med_horario = ? WHERE id_medic = ?`;
-
-      const values = [med_nome, med_dosagem, med_qtdisp, med_horario, id_medic];
-
-      dados = {
+      const values = [
         med_nome,
         med_dosagem,
         med_qtdisp,
         med_horario,
-        id_medic,
-      };
+        id_medicamento,
+      ];
+      const [result] = await db.query(sql, values);
 
-      const result = await db.query(sql, values);
-
-      if (result[0].affectedRows === 0) {
+      if (result.affectedRows === 0) {
         return res.status(404).json({
           sucesso: false,
           mensagem: "Medicamento não encontrado",
@@ -147,27 +84,33 @@ VALUES
 
       return res.status(200).json({
         sucesso: true,
-        mensagem: "Medicamento ${id_medic} atualizado com sucesso!",
-        dados: dados,
+        mensagem: `Medicamento ${id_medicamento} atualizado com sucesso!`,
+        dados: {
+          id_medicamento,
+          med_nome,
+          med_dosagem,
+          med_qtdisp,
+          med_horario,
+        },
       });
     } catch (error) {
       return res.status(500).json({
         sucesso: false,
-        mensagem: "Erro ao buscar medicamentos",
+        mensagem: "Erro ao atualizar medicamentos",
         dados: error.message,
       });
     }
   },
+
   async deletarMedicamentos(req, res) {
-    const { id_medic } = req.params;
+    const { id_medicamento } = req.params;
 
     const sql = "DELETE FROM medicamentos WHERE id_medic = ?";
-    const values = [id_medic];
 
     try {
-      const result = await db.query(sql, values);
+      const [result] = await db.query(sql, [id_medicamento]);
 
-      if (result[0].affectedRows === 0) {
+      if (result.affectedRows === 0) {
         return res.status(404).json({
           sucesso: false,
           mensagem: "Medicamento não encontrado",
@@ -183,7 +126,7 @@ VALUES
     } catch (error) {
       return res.status(500).json({
         sucesso: false,
-        mensagem: "Erro ao buscar medicamentos",
+        mensagem: "Erro ao deletar medicamentos",
         dados: error.message,
       });
     }
