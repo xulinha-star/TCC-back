@@ -4,22 +4,23 @@ module.exports = {
   async listarAgendamentos(req, res) {
     try {
       const sql = "SELECT * FROM agendamentos";
-      const agendamentos = await db.query(sql);
+      const [agendamentos] = await db.query(sql);
 
       return res.status(200).json({
         sucesso: true,
         mensagem: "Lista de agendamentos",
-        dados: agendamentos[0],
-        ndados: agendamentos[0].length,
+        dados: agendamentos,
+        ndados: agendamentos.length,
       });
     } catch (error) {
       return res.status(500).json({
         sucesso: false,
-        mensagem: "Erro ao buscar usuários",
+        mensagem: "Erro ao buscar agendamentos",
         dados: error.message,
       });
     }
   },
+
   async cadastrarAgendamentos(req, res) {
     try {
       const {
@@ -33,11 +34,10 @@ module.exports = {
         agen_horarioretirada,
       } = req.body;
 
-      const slq = `INSERT INTO agendamentos
-(agen_observacao, id_dispensador, agen_status, id_idoso, id_medic,
- agen_horarioprevisto, agen_retirado, agen_horarioretirada)
-VALUES
-(?, ?, ?, ?, ?, ?, ?, ?);`;
+      const sql = `INSERT INTO agendamentos
+        (agen_observacao, id_dispensador, agen_status, id_idoso, id_medic,
+        agen_horarioprevisto, agen_retirado, agen_horarioretirada)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`;
 
       const values = [
         agen_observacao,
@@ -50,9 +50,10 @@ VALUES
         agen_horarioretirada,
       ];
 
-      const result = await db.query(slq, values);
+      const [result] = await db.query(sql, values);
 
-      dados = {
+      const dados = {
+        id_agendamento: result.insertId,
         agen_observacao,
         id_dispensador,
         agen_status,
@@ -66,16 +67,17 @@ VALUES
       return res.status(200).json({
         sucesso: true,
         mensagem: "Cadastro de agendamentos",
-        dados: dados,
+        dados,
       });
     } catch (error) {
       return res.status(500).json({
         sucesso: false,
-        mensagem: "Erro ao buscar agendamentos",
+        mensagem: "Erro ao cadastrar agendamentos",
         dados: error.message,
       });
     }
   },
+
   async editarAgendamentos(req, res) {
     try {
       const {
@@ -91,8 +93,17 @@ VALUES
 
       const { id_agendamento } = req.params;
 
-      const sql = `UPDATE agendamentos SET   agen_observacao = ?, id_dispensador = ?, agen_status = ?, id_idoso = ?,  id_medic = ?, agen_horarioprevisto = ?, agen_retirado = ? agen_horarioretirada WHERE 
-                                                                                                                                                                                             id_agendamento = ?;`;
+      const sql = `UPDATE agendamentos
+        SET agen_observacao = ?,
+            id_dispensador = ?,
+            agen_status = ?,
+            id_idoso = ?,
+            id_medic = ?,
+            agen_horarioprevisto = ?,
+            agen_retirado = ?,
+            agen_horarioretirada = ?
+        WHERE id_agendamento = ?`;
+
       const values = [
         agen_observacao,
         id_dispensador,
@@ -105,20 +116,9 @@ VALUES
         id_agendamento,
       ];
 
-      dados = {
-        agen_observacao,
-        id_dispensador,
-        agen_status,
-        id_idoso,
-        id_medic,
-        agen_horarioprevisto,
-        agen_retirado,
-        agen_horarioretirada,
-      };
+      const [result] = await db.query(sql, values);
 
-      const result = await db.query(sql, values);
-
-      if (result[0].affectedRows === 0) {
+      if (result.affectedRows === 0) {
         return res.status(404).json({
           sucesso: false,
           mensagem: "Agendamento não encontrado",
@@ -128,27 +128,37 @@ VALUES
 
       return res.status(200).json({
         sucesso: true,
-        mensagem: "usuario ${id_agendamento} atualizado com sucesso!",
-        dados: dados,
+        mensagem: `Agendamento ${id_agendamento} atualizado com sucesso!`,
+        dados: {
+          id_agendamento,
+          agen_observacao,
+          id_dispensador,
+          agen_status,
+          id_idoso,
+          id_medic,
+          agen_horarioprevisto,
+          agen_retirado,
+          agen_horarioretirada,
+        },
       });
     } catch (error) {
       return res.status(500).json({
         sucesso: false,
-        mensagem: "Erro ao buscar usuários",
+        mensagem: "Erro ao atualizar agendamentos",
         dados: error.message,
       });
     }
   },
+
   async deletarAgendamentos(req, res) {
     const { id_agendamento } = req.params;
 
     const sql = "DELETE FROM agendamentos WHERE id_agendamento = ?";
-    const values = [id_agendamento];
 
     try {
-      const result = await db.query(sql, values);
+      const [result] = await db.query(sql, [id_agendamento]);
 
-      if (result[0].affectedRows === 0) {
+      if (result.affectedRows === 0) {
         return res.status(404).json({
           sucesso: false,
           mensagem: "Agendamento não encontrado",
@@ -164,7 +174,7 @@ VALUES
     } catch (error) {
       return res.status(500).json({
         sucesso: false,
-        mensagem: "Erro ao buscar usuários",
+        mensagem: "Erro ao deletar agendamentos",
         dados: error.message,
       });
     }
