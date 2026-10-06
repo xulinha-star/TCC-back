@@ -1,8 +1,15 @@
 const express = require("express");
 const router = express.Router();
 
-const agendamentosController = require("../controllers/agendamentos.js");
+const loginController = require("../controllers/usuarios/login.js");
 
+const agendamentosController = require("../controllers/agendamentos.js");
+const listarAgendamentosController = require("../controllers/agendamentos/listarAgendamentos.js");
+
+router.get(
+  "/agendamentos/filtro",
+  listarAgendamentosController.listarAgendamentos,
+);
 router.get("/agendamentos", agendamentosController.listarAgendamentos);
 router.post("/agendamentos", agendamentosController.cadastrarAgendamentos);
 router.patch(
@@ -15,8 +22,12 @@ router.delete(
 );
 
 const alertasController = require("../controllers/alertas.js");
+const listarAlertasController = require("../controllers/alertas/listarAlertas.js");
+
+router.get("/login", loginController.login);
 
 router.get("/alertas", alertasController.listarAlertas);
+router.get("/alertas/filtro", listarAlertasController.listarAlertas);
 router.post("/alertas", alertasController.cadastrarAlertas);
 router.patch("/alertas/:id_alerta", alertasController.editarAlertas);
 router.delete("/alertas/:id_alerta", alertasController.deletarAlertas);
@@ -42,8 +53,13 @@ router.patch("/idosos/:id_idoso", IdososController.editarIdosos);
 router.delete("/idosos/:id_idoso", IdososController.deletarIdosos);
 
 const MedicamentosController = require("../controllers/medicamentos.js");
+const listarMedicamentosController = require("../controllers/medicamentos/listarMedicamentos.js");
 
 router.get("/medicamentos", MedicamentosController.listarMedicamentos);
+router.get(
+  "/medicamentos/filtro",
+  listarMedicamentosController.listarMedicamentos,
+);
 router.post("/medicamentos", MedicamentosController.cadastrarMedicamentos);
 router.patch(
   "/medicamentos/:id_medicamento",
