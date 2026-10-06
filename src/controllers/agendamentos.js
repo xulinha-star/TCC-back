@@ -179,4 +179,41 @@ module.exports = {
       });
     }
   },
+
+  async buscarAgendamentoPorId(request, response) {
+    try {
+      const { nome } = request.query;
+
+      const ing_nome = nome ? `%${nome}%` : `%`;
+      const sql = `
+         
+         SELECT   
+          agen_observacao, id_dispensador, agen_status, id_idoso, id_medic, agen_horarioprevisto, agen_retirado, agen_horarioretirada
+
+          FROM  
+                 agendamentos
+
+          WHERE 
+                 
+                  agen_observacao LIKE ? `;
+
+      const values = [ing_nome];
+
+      const [rows] = await db.query(sql, values);
+      const nItens = rows.length;
+
+      return response.status(200).json({
+        sucesso: true,
+        mensagem: "Busca de agendamento por nome",
+        dados: rows,
+        total: nItens,
+      });
+    } catch (error) {
+      return response.status(500).json({
+        sucesso: false,
+        mensagem: "Erro ao buscar agendamento por nome",
+        dados: error.message,
+      });
+    }
+  },
 };
