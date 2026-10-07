@@ -13,6 +13,10 @@ router.delete(
   "/agendamentos/:id_agendamento",
   agendamentosController.deletarAgendamentos,
 );
+router.get(
+  "/agendamentos/:id_idoso",
+  agendamentosController.buscarAgendamentoPorId,
+);
 
 const alertasController = require("../controllers/alertas.js");
 
