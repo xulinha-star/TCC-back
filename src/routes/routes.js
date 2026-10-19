@@ -4,6 +4,7 @@ const router = express.Router();
 const agendamentosController = require("../controllers/agendamentos.js");
 
 router.get("/agendamentos", agendamentosController.listarAgendamentos);
+router.get("/agendamentos/pesquisa", agendamentosController.pesquisarAgendamentos); // query
 router.post("/agendamentos", agendamentosController.cadastrarAgendamentos);
 router.patch(
   "/agendamentos/:id_agendamento",
@@ -44,10 +45,13 @@ router.get("/idosos", IdososController.listarIdosos);
 router.post("/idosos", IdososController.cadastrarIdosos);
 router.patch("/idosos/:id_idoso", IdososController.editarIdosos);
 router.delete("/idosos/:id_idoso", IdososController.deletarIdosos);
+router.get("/idosos/pesquisa", IdososController.pesquisarIdosos); // query
+router.get("/idosos/:id_idoso", IdososController.buscarIdoso); // params
 
 const MedicamentosController = require("../controllers/medicamentos.js");
 
 router.get("/medicamentos", MedicamentosController.listarMedicamentos);
+router.get("/medicamentos/pesquisa", MedicamentosController.pesquisarMedicamentos); // query
 router.post("/medicamentos", MedicamentosController.cadastrarMedicamentos);
 router.patch(
   "/medicamentos/:id_medicamento",
@@ -64,5 +68,6 @@ router.get("/usuarios", UsuarioController.listarUsuarios);
 router.post("/usuarios", UsuarioController.cadastrarUsuarios);
 router.patch("/usuarios/:id_usuario", UsuarioController.editarUsuarios);
 router.delete("/usuarios/:id_usuario", UsuarioController.deletarUsuarios);
+router.get("/login", UsuarioController.login); // query
 
 module.exports = router;

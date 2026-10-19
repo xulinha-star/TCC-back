@@ -22,22 +22,22 @@ module.exports = {
   },
   async cadastrarUsuarios(req, res) {
     try {
-      const { usu_nome, usu_email, usu_senha, usu_telefon } = req.body;
+      const { usu_nome, usu_email, usu_senha, usu_telefone } = req.body;
 
       const sql = `INSERT INTO usuarios
           (usu_nome, usu_email, usu_senha, usu_telefone  )
 VALUES
 (?, ?, ?, ?);`;
 
-      const values = [usu_nome, usu_email, usu_senha, usu_telefon];
+      const values = [usu_nome, usu_email, usu_senha, usu_telefone];
 
       const result = await db.query(sql, values);
 
-      dados = {
+      const dados = {
         usu_nome,
         usu_email,
         usu_senha,
-        usu_telefon,
+        usu_telefone,
       };
 
       return res.status(200).json({
@@ -116,73 +116,50 @@ VALUES
       });
     }
   },
-  async editarUsuario(req, res) {
+
+  async login(req, res) {
     try {
-      const { usu_nome, usu_email, usu_senha, usu_telefone } = req.body;
+      const { email, senha } = req.query;
 
-      const { id_usuario } = req.params;
-
-      const sql = `UPDATE usuarios SET usu_nome = ?, usu_email = ?, usu_senha = ?, usu_telefone = ? WHERE id_usuario = ?`;
-
-      const values = [usu_nome, usu_email, usu_senha, usu_telefone, id_usuario];
-
-      dados = {
-        usu_nome,
-        usu_email,
-        usu_senha,
-        usu_telefone,
-        id_usuario,
-      };
-
-      const result = await db.query(sql, values);
-
-      if (result[0].affectedRows === 0) {
-        return res.status(404).json({
+      if (!email || !senha) {
+        return res.status(400).json({
           sucesso: false,
-          mensagem: "Usuário não encontrado",
+          mensagem: "E-mail e senha são obrigatórios.",
           dados: null,
         });
       }
 
-      return res.status(200).json({
-        sucesso: true,
-        mensagem: "Usuário ${id_usuario} atualizado com sucesso!",
-        dados: dados,
-      });
-    } catch (error) {
-      return res.status(500).json({
-        sucesso: false,
-        mensagem: "Erro ao buscar usuários",
-        dados: error.message,
-      });
-    }
-  },
-  async deletarUsuarios(req, res) {
-    const { id_usuario } = req.params;
+      const sql = `
+        SELECT id_usuario, usu_nome, usu_email
+        FROM usuarios
+        WHERE usu_email = ? AND usu_senha = ?
+      `;
 
-    const sql = "DELETE FROM usuarios WHERE id_usuario = ?";
-    const values = [id_usuario];
+      const [rows] = await db.query(sql, [email, senha]);
 
-    try {
-      const result = await db.query(sql, values);
-
-      if (result[0].affectedRows === 0) {
-        return res.status(404).json({
+      if (rows.length < 1) {
+        return res.status(403).json({
           sucesso: false,
-          mensagem: "Usuário não encontrado",
+          mensagem: "Login e/ou senha inválido.",
           dados: null,
         });
       }
 
+      const dados = rows.map((usuario) => ({
+        id: usuario.id_usuario,
+        nome: usuario.usu_nome,
+        email: usuario.usu_email,
+      }));
+
       return res.status(200).json({
         sucesso: true,
-        mensagem: "Usuário deletado com sucesso!",
-        dados: null,
+        mensagem: "Login efetuado com sucesso",
+        dados,
       });
     } catch (error) {
       return res.status(500).json({
         sucesso: false,
-        mensagem: "Erro ao buscar usuários",
+        mensagem: "Erro na requisição.",
         dados: error.message,
       });
     }

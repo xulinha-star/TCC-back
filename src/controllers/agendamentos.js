@@ -1,5 +1,35 @@
 const db = require("../database/connection");
 
+// SELECT base com INNER JOIN nas três chaves estrangeiras do agendamento
+const SQL_AGENDAMENTOS = `
+  SELECT agen.id_agendamento, agen.agen_horarioprevisto, agen.agen_status,
+         agen.agen_retirado, agen.agen_horarioretirada, agen.agen_observacao,
+         ido.id_idoso, ido.ido_nome,
+         med.id_medic, med.med_nome, med.med_dosagem,
+         dis.id_dispensador, dis.dis_status
+  FROM agendamentos agen
+  INNER JOIN idosos ido ON ido.id_idoso = agen.id_idoso
+  INNER JOIN medicamentos med ON med.id_medic = agen.id_medic
+  INNER JOIN dispensadores dis ON dis.id_dispensador = agen.id_dispensador
+`;
+
+// Troca os nomes das colunas do banco por nomes "tratados" para o front
+const formatarAgendamento = (agen) => ({
+  id: agen.id_agendamento,
+  horarioPrevisto: agen.agen_horarioprevisto,
+  status: agen.agen_status,
+  retirado: !!agen.agen_retirado,
+  horarioRetirada: agen.agen_horarioretirada,
+  observacao: agen.agen_observacao,
+  idoso: { id: agen.id_idoso, nome: agen.ido_nome },
+  medicamento: {
+    id: agen.id_medic,
+    nome: agen.med_nome,
+    dosagem: agen.med_dosagem,
+  },
+  dispensador: { id: agen.id_dispensador, status: agen.dis_status },
+});
+
 module.exports = {
   async listarAgendamentos(req, res) {
     try {
@@ -212,6 +242,79 @@ module.exports = {
       return response.status(500).json({
         sucesso: false,
         mensagem: "Erro ao buscar agendamento por nome",
+        dados: error.message,
+      });
+    }
+  },
+
+  async pesquisarAgendamentos(req, res) {
+    const {
+      idoso,
+      status,
+      retirado,
+      observacao,
+      page = 1,
+      limit = 10,
+    } = req.query;
+    const offset = (parseInt(page) - 1) * parseInt(limit);
+
+    try {
+      // Query dinâmica: cada filtro só entra no WHERE se vier na URL
+      const filtros = [];
+      const values = [];
+
+      if (idoso) {
+        filtros.push("agen.id_idoso = ?");
+        values.push(idoso);
+      }
+      if (status) {
+        filtros.push("agen.agen_status LIKE ?");
+        values.push(`%${status}%`);
+      }
+      if (retirado !== undefined) {
+        filtros.push("agen.agen_retirado = ?");
+        values.push(retirado);
+      }
+      if (observacao) {
+        filtros.push("agen.agen_observacao LIKE ?");
+        values.push(`%${observacao}%`);
+      }
+
+      const where = filtros.length ? `WHERE ${filtros.join(" AND ")}` : "";
+
+      // Total de itens (sem paginação) para o header X-Total-Count
+      const countQuery = `
+        SELECT COUNT(*) AS total
+        FROM agendamentos agen
+        ${where}
+      `;
+      const [[{ total }]] = await db.query(countQuery, values);
+
+      const listQuery = `
+        ${SQL_AGENDAMENTOS}
+        ${where}
+        ORDER BY agen.agen_horarioprevisto ASC
+        LIMIT ?, ?
+      `;
+      const [agendamentos] = await db.query(listQuery, [
+        ...values,
+        offset,
+        parseInt(limit),
+      ]);
+
+      const dados = agendamentos.map(formatarAgendamento);
+
+      res.setHeader("X-Total-Count", total);
+      return res.status(200).json({
+        sucesso: true,
+        mensagem: "Lista de agendamentos",
+        ndados: dados.length,
+        dados,
+      });
+    } catch (error) {
+      return res.status(500).json({
+        sucesso: false,
+        mensagem: "Erro ao buscar agendamentos",
         dados: error.message,
       });
     }

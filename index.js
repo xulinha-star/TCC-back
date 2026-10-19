@@ -4,7 +4,8 @@ const routes = require("./src/routes/routes.js");
 
 const app = express();
 
-app.use(cors());
+// expõe o X-Total-Count para o front conseguir ler o total da paginação
+app.use(cors({ exposedHeaders: ["X-Total-Count"] }));
 app.use(express.json());
 app.use(routes);
 
