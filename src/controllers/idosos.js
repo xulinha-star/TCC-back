@@ -1,4 +1,7 @@
 const db = require("../database/connection");
+const fse = require("fs-extra");
+const path = require("path");
+const { gerarUrl } = require("../utils/gerarUrl");
 
 module.exports = {
   async listarIdosos(req, res) {
@@ -158,7 +161,7 @@ module.exports = {
 
       const sql = `
         SELECT ido.id_idoso, ido.ido_nome, ido.ido_idade, ido.ido_peso,
-               ido.ido_altura, ido.ido_doenca,
+               ido.ido_altura, ido.ido_doenca, ido.ido_foto,
                usu.id_usuario, usu.usu_nome
         FROM idosos ido
         INNER JOIN usuarios usu ON usu.id_usuario = ido.id_usuario
@@ -175,6 +178,7 @@ module.exports = {
         peso: idoso.ido_peso,
         altura: idoso.ido_altura,
         doenca: idoso.ido_doenca,
+        foto: gerarUrl(idoso.ido_foto, "idosos", "sem-foto.svg"),
         responsavel: { id: idoso.id_usuario, nome: idoso.usu_nome },
       }));
 
@@ -200,9 +204,9 @@ module.exports = {
       // LEFT JOIN para trazer o idoso mesmo que ele ainda não tenha medicamentos
       const sql = `
         SELECT ido.id_idoso, ido.ido_nome, ido.ido_idade, ido.ido_peso,
-               ido.ido_altura, ido.ido_doenca,
+               ido.ido_altura, ido.ido_doenca, ido.ido_foto,
                med.id_medic, med.med_nome, med.med_dosagem,
-               med.med_qtdisp, med.med_horario
+               med.med_qtdisp, med.med_horario, med.med_img
         FROM idosos ido
         LEFT JOIN medicamentos med ON med.id_idoso = ido.id_idoso
         WHERE ido.id_idoso = ?
@@ -227,6 +231,7 @@ module.exports = {
         peso: rows[0].ido_peso,
         altura: rows[0].ido_altura,
         doenca: rows[0].ido_doenca,
+        foto: gerarUrl(rows[0].ido_foto, "idosos", "sem-foto.svg"),
         medicamentos: rows
           .filter((row) => row.id_medic !== null)
           .map((row) => ({
@@ -235,6 +240,7 @@ module.exports = {
             dosagem: row.med_dosagem,
             quantidade: row.med_qtdisp,
             horario: row.med_horario,
+            imagem: gerarUrl(row.med_img, "medicamentos", "sem-imagem.svg"),
           })),
       };
 
@@ -247,6 +253,61 @@ module.exports = {
       return res.status(500).json({
         sucesso: false,
         mensagem: "Erro ao buscar idoso",
+        dados: error.message,
+      });
+    }
+  },
+
+  async enviarFotoIdoso(req, res) {
+    const { id_idoso } = req.params;
+    const imagem = req.file;
+
+    if (!imagem) {
+      return res.status(400).json({
+        sucesso: false,
+        mensagem: "Envie a imagem no campo 'img' (Multipart).",
+        dados: null,
+      });
+    }
+
+    try {
+      const [rows] = await db.query(
+        "SELECT ido_foto FROM idosos WHERE id_idoso = ?",
+        [id_idoso],
+      );
+
+      if (rows.length === 0) {
+        // Registro não existe: apaga o arquivo que o Multer acabou de salvar
+        await fse.remove(imagem.path);
+        return res.status(404).json({
+          sucesso: false,
+          mensagem: "Idoso não encontrado",
+          dados: null,
+        });
+      }
+
+      const sql = "UPDATE idosos SET ido_foto = ? WHERE id_idoso = ?";
+      await db.query(sql, [imagem.filename, id_idoso]);
+
+      // Apaga a imagem antiga para não acumular arquivos na pasta public
+      const imagemAntiga = rows[0].ido_foto;
+      if (imagemAntiga) {
+        await fse.remove(path.join("public", "idosos", imagemAntiga));
+      }
+
+      return res.status(200).json({
+        sucesso: true,
+        mensagem: "Imagem do idoso atualizada com sucesso!",
+        dados: {
+          id: Number(id_idoso),
+          foto: gerarUrl(imagem.filename, "idosos", "sem-foto.svg"),
+        },
+      });
+    } catch (error) {
+      await fse.remove(imagem.path);
+      return res.status(500).json({
+        sucesso: false,
+        mensagem: "Erro ao salvar imagem do idoso",
         dados: error.message,
       });
     }

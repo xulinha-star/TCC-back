@@ -1,6 +1,12 @@
 const express = require("express");
 const router = express.Router();
 
+const uploadImage = require("../middleware/uploadHelper.js");
+
+// Middlewares configurados para as pastas dentro de public/
+const uploadIdosos = uploadImage("idosos");
+const uploadMedicamentos = uploadImage("medicamentos");
+
 const agendamentosController = require("../controllers/agendamentos.js");
 
 router.get("/agendamentos", agendamentosController.listarAgendamentos);
@@ -47,11 +53,21 @@ router.patch("/idosos/:id_idoso", IdososController.editarIdosos);
 router.delete("/idosos/:id_idoso", IdososController.deletarIdosos);
 router.get("/idosos/pesquisa", IdososController.pesquisarIdosos); // query
 router.get("/idosos/:id_idoso", IdososController.buscarIdoso); // params
+router.patch(
+  "/idosos/:id_idoso/foto",
+  uploadIdosos.single("img"),
+  IdososController.enviarFotoIdoso,
+);
 
 const MedicamentosController = require("../controllers/medicamentos.js");
 
 router.get("/medicamentos", MedicamentosController.listarMedicamentos);
 router.get("/medicamentos/pesquisa", MedicamentosController.pesquisarMedicamentos); // query
+router.patch(
+  "/medicamentos/:id_medicamento/imagem",
+  uploadMedicamentos.single("img"),
+  MedicamentosController.enviarImagemMedicamento,
+);
 router.post("/medicamentos", MedicamentosController.cadastrarMedicamentos);
 router.patch(
   "/medicamentos/:id_medicamento",
