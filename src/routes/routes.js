@@ -6,6 +6,7 @@ const uploadImage = require("../middleware/uploadHelper.js");
 // Middlewares configurados para as pastas dentro de public/
 const uploadIdosos = uploadImage("idosos");
 const uploadMedicamentos = uploadImage("medicamentos");
+const uploadUsuarios = uploadImage("usuarios");
 
 const agendamentosController = require("../controllers/agendamentos.js");
 
@@ -85,5 +86,16 @@ router.post("/usuarios", UsuarioController.cadastrarUsuarios);
 router.patch("/usuarios/:id_usuario", UsuarioController.editarUsuarios);
 router.delete("/usuarios/:id_usuario", UsuarioController.deletarUsuarios);
 router.get("/login", UsuarioController.login); // query
+router.get("/usuarios/:id_usuario", UsuarioController.buscarUsuario); // params
+router.patch(
+  "/usuarios/:id_usuario/foto",
+  uploadUsuarios.single("img"),
+  UsuarioController.enviarFotoUsuario,
+);
+
+const SuporteController = require("../controllers/suporte.js");
+
+router.get("/suporte", SuporteController.listarSuporte); // query
+router.post("/suporte", SuporteController.cadastrarSuporte);
 
 module.exports = router;

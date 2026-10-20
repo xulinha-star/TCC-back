@@ -125,12 +125,20 @@ module.exports = {
   async deletarIdosos(req, res) {
     const { id_idoso } = req.params;
 
-    const sql = "DELETE FROM idosos WHERE id_idoso = ?";
+    // Transação: apaga tudo que depende do idoso (alertas -> agendamentos -> medicamentos)
+    // e só depois o idoso. Se algo falhar no meio, nada é apagado.
+    const connection = await db.getConnection();
 
     try {
-      const [result] = await db.query(sql, [id_idoso]);
+      await connection.beginTransaction();
 
-      if (result.affectedRows === 0) {
+      const [idosos] = await connection.query(
+        "SELECT ido_foto FROM idosos WHERE id_idoso = ?",
+        [id_idoso],
+      );
+
+      if (idosos.length === 0) {
+        await connection.rollback();
         return res.status(404).json({
           sucesso: false,
           mensagem: "Idoso não encontrado",
@@ -138,17 +146,66 @@ module.exports = {
         });
       }
 
+      const [medicamentos] = await connection.query(
+        "SELECT med_img FROM medicamentos WHERE id_idoso = ?",
+        [id_idoso],
+      );
+
+      // Agendamentos do idoso ou dos medicamentos dele
+      const filtroAgendamentos = `
+        SELECT id_agendamento FROM agendamentos
+        WHERE id_idoso = ?
+           OR id_medic IN (SELECT id_medic FROM medicamentos WHERE id_idoso = ?)
+      `;
+
+      const [alertas] = await connection.query(
+        `DELETE FROM alertas WHERE id_agendamento IN (
+           SELECT id_agendamento FROM (${filtroAgendamentos}) AS agen
+         )`,
+        [id_idoso, id_idoso],
+      );
+      const [agendamentos] = await connection.query(
+        `DELETE FROM agendamentos
+         WHERE id_idoso = ?
+            OR id_medic IN (SELECT id_medic FROM medicamentos WHERE id_idoso = ?)`,
+        [id_idoso, id_idoso],
+      );
+      const [medicamentosApagados] = await connection.query(
+        "DELETE FROM medicamentos WHERE id_idoso = ?",
+        [id_idoso],
+      );
+      await connection.query("DELETE FROM idosos WHERE id_idoso = ?", [id_idoso]);
+
+      await connection.commit();
+
+      // Apaga as imagens do idoso e dos medicamentos da pasta public
+      if (idosos[0].ido_foto) {
+        await fse.remove(path.join("public", "idosos", idosos[0].ido_foto));
+      }
+      for (const medicamento of medicamentos) {
+        if (medicamento.med_img) {
+          await fse.remove(path.join("public", "medicamentos", medicamento.med_img));
+        }
+      }
+
       return res.status(200).json({
         sucesso: true,
         mensagem: "Idoso deletado com sucesso!",
-        dados: null,
+        dados: {
+          alertas: alertas.affectedRows,
+          agendamentos: agendamentos.affectedRows,
+          medicamentos: medicamentosApagados.affectedRows,
+        },
       });
     } catch (error) {
+      await connection.rollback();
       return res.status(500).json({
         sucesso: false,
         mensagem: "Erro ao deletar idosos",
         dados: error.message,
       });
+    } finally {
+      connection.release();
     }
   },
 
