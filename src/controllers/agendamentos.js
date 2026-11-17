@@ -4,6 +4,7 @@ const db = require("../database/connection");
 const SQL_AGENDAMENTOS = `
   SELECT agen.id_agendamento, agen.agen_horarioprevisto, agen.agen_status,
          agen.agen_retirado, agen.agen_horarioretirada, agen.agen_observacao,
+         agen.agen_dias,
          ido.id_idoso, ido.ido_nome,
          med.id_medic, med.med_nome, med.med_dosagem,
          dis.id_dispensador, dis.dis_status
@@ -21,6 +22,8 @@ const formatarAgendamento = (agen) => ({
   retirado: !!agen.agen_retirado,
   horarioRetirada: agen.agen_horarioretirada,
   observacao: agen.agen_observacao,
+  // Dias da semana (0 = domingo ... 6 = sábado). null = todos os dias
+  dias: agen.agen_dias ? agen.agen_dias.split(",").map(Number) : null,
   idoso: { id: agen.id_idoso, nome: agen.ido_nome },
   medicamento: {
     id: agen.id_medic,
@@ -29,6 +32,17 @@ const formatarAgendamento = (agen) => ({
   },
   dispensador: { id: agen.id_dispensador, status: agen.dis_status },
 });
+
+// Aceita [1, 3, 5] ou "1,3,5" e guarda no banco como "1,3,5" (null = todos os dias)
+const normalizarDias = (dias) => {
+  if (dias === undefined) return undefined;
+  if (dias === null || dias === "") return null;
+  const lista = (Array.isArray(dias) ? dias : String(dias).split(","))
+    .map(Number)
+    .filter((dia) => Number.isInteger(dia) && dia >= 0 && dia <= 6);
+  const unicos = [...new Set(lista)].sort();
+  return unicos.length === 0 || unicos.length === 7 ? null : unicos.join(",");
+};
 
 module.exports = {
   async listarAgendamentos(req, res) {
@@ -62,12 +76,15 @@ module.exports = {
         agen_horarioprevisto,
         agen_retirado,
         agen_horarioretirada,
+        agen_dias,
       } = req.body;
+
+      const dias = normalizarDias(agen_dias) ?? null;
 
       const sql = `INSERT INTO agendamentos
         (agen_observacao, id_dispensador, agen_status, id_idoso, id_medic,
-        agen_horarioprevisto, agen_retirado, agen_horarioretirada)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?)`;
+        agen_horarioprevisto, agen_retirado, agen_horarioretirada, agen_dias)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`;
 
       const values = [
         agen_observacao,
@@ -78,6 +95,7 @@ module.exports = {
         agen_horarioprevisto,
         agen_retirado,
         agen_horarioretirada,
+        dias,
       ];
 
       const [result] = await db.query(sql, values);
@@ -92,6 +110,7 @@ module.exports = {
         agen_horarioprevisto,
         agen_retirado,
         agen_horarioretirada,
+        agen_dias: dias,
       };
 
       return res.status(200).json({
@@ -119,9 +138,13 @@ module.exports = {
         agen_horarioprevisto,
         agen_retirado,
         agen_horarioretirada,
+        agen_dias,
       } = req.body;
 
       const { id_agendamento } = req.params;
+
+      // Se agen_dias não vier no corpo, mantém os dias que já estavam salvos
+      const manterDias = agen_dias === undefined;
 
       const sql = `UPDATE agendamentos
         SET agen_observacao = ?,
@@ -131,7 +154,8 @@ module.exports = {
             id_medic = ?,
             agen_horarioprevisto = ?,
             agen_retirado = ?,
-            agen_horarioretirada = ?
+            agen_horarioretirada = ?,
+            agen_dias = ${manterDias ? "agen_dias" : "?"}
         WHERE id_agendamento = ?`;
 
       const values = [
@@ -143,6 +167,7 @@ module.exports = {
         agen_horarioprevisto,
         agen_retirado,
         agen_horarioretirada,
+        ...(manterDias ? [] : [normalizarDias(agen_dias)]),
         id_agendamento,
       ];
 
@@ -183,12 +208,24 @@ module.exports = {
   async deletarAgendamentos(req, res) {
     const { id_agendamento } = req.params;
 
-    const sql = "DELETE FROM agendamentos WHERE id_agendamento = ?";
+    // Transação: apaga primeiro os alertas do agendamento (o banco não deixa
+    // apagar um agendamento que ainda tem alertas) e depois o agendamento
+    const connection = await db.getConnection();
 
     try {
-      const [result] = await db.query(sql, [id_agendamento]);
+      await connection.beginTransaction();
+
+      const [alertas] = await connection.query(
+        "DELETE FROM alertas WHERE id_agendamento = ?",
+        [id_agendamento],
+      );
+      const [result] = await connection.query(
+        "DELETE FROM agendamentos WHERE id_agendamento = ?",
+        [id_agendamento],
+      );
 
       if (result.affectedRows === 0) {
+        await connection.rollback();
         return res.status(404).json({
           sucesso: false,
           mensagem: "Agendamento não encontrado",
@@ -196,17 +233,22 @@ module.exports = {
         });
       }
 
+      await connection.commit();
+
       return res.status(200).json({
         sucesso: true,
         mensagem: "Agendamento deletado com sucesso!",
-        dados: null,
+        dados: { alertas: alertas.affectedRows },
       });
     } catch (error) {
+      await connection.rollback();
       return res.status(500).json({
         sucesso: false,
         mensagem: "Erro ao deletar agendamentos",
         dados: error.message,
       });
+    } finally {
+      connection.release();
     }
   },
 
